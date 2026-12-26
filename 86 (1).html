@@ -1,0 +1,2971 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="טרופיק ראן 86" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1026" />
+  <title>טרופיק ראן 86 — מרוץ ארקייד טרופי</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;900&family=Rubik:ital,wght@0,500;0,700;0,900;1,900&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       עיצוב גלובלי והתאמה מלאה למובייל (נעילת גלילה, זום ומגע מרובה)
+       ===================================================================== */
+    :root {
+      --neon-pink: #ff2e93;
+      --neon-cyan: #00f0ff;
+      --sun-gold: #ffd447;
+      --sun-orange: #ff6b35;
+      --arcade-red: #ff2a4b;
+      --glass-bg: rgba(12, 16, 36, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --app-height: 100dvh;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: var(--app-height, 100dvh);
+      min-height: 100svh;
+      overflow: hidden;
+      background: #0b1026;
+      font-family: 'Rubik', 'Heebo', system-ui, -apple-system, sans-serif;
+      color: #fff;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      position: fixed;
+      inset: 0;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: var(--app-height, 100dvh);
+      overflow: hidden;
+      background: #081226;
+      touch-action: none;
+    }
+
+    /* שכבת סריקה רטרו עדינה */
+    .scanlines {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.08) 3px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      opacity: 0.45;
+      z-index: 5;
+    }
+
+    /* =====================================================================
+       HUD עליון בזמן משחק
+       ===================================================================== */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      direction: rtl;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hud-badge {
+      background: linear-gradient(180deg, rgba(16, 22, 52, 0.84), rgba(8, 12, 30, 0.88));
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 4px 9px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 58px;
+      line-height: 1.05;
+    }
+
+    .hud-badge .lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .hud-badge .val {
+      font-size: 16px;
+      font-weight: 900;
+      font-style: italic;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-badge.time-box {
+      border-color: rgba(255, 212, 71, 0.7);
+      min-width: 68px;
+      background: linear-gradient(180deg, rgba(45, 20, 48, 0.9), rgba(18, 8, 28, 0.92));
+    }
+
+    .hud-badge.time-box .val {
+      color: var(--sun-gold);
+      font-size: 22px;
+    }
+
+    .hud-badge.time-box.low-time {
+      border-color: #ff2a4b;
+      animation: pulseTime 0.45s infinite alternate;
+    }
+
+    .hud-badge.time-box.low-time .val {
+      color: #ff4d6a;
+    }
+
+    @keyframes pulseTime {
+      from { transform: scale(1); box-shadow: 0 0 8px rgba(255, 42, 75, 0.45); }
+      to { transform: scale(1.07); box-shadow: 0 0 18px rgba(255, 42, 75, 0.95); }
+    }
+
+    .hud-badge.stage-box {
+      border-color: rgba(0, 240, 255, 0.5);
+    }
+
+    .hud-badge.stage-box .val {
+      font-size: 12px;
+      font-style: normal;
+      color: var(--neon-cyan);
+      white-space: nowrap;
+    }
+
+    .hud-icon-btn {
+      pointer-events: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, rgba(22, 30, 66, 0.88), rgba(10, 14, 34, 0.92));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .hud-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .hud-icon-btn.off {
+      opacity: 0.52;
+      border-color: rgba(255, 90, 120, 0.4);
+    }
+
+    .hud-icon-btn.active-auto {
+      border-color: #3dff9a;
+      color: #3dff9a;
+      font-size: 10px;
+      font-weight: 900;
+      width: auto;
+      padding: 0 8px;
+      gap: 4px;
+    }
+
+    .hud-icon-btn.auto-btn {
+      font-size: 10px;
+      font-weight: 900;
+      width: auto;
+      padding: 0 8px;
+      gap: 4px;
+    }
+
+    /* מד התקדמות לשער ביקורת + מד טורבו */
+    .hud-bars-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      direction: rtl;
+    }
+
+    .mini-bar-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 12, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 2px 8px 2px 4px;
+    }
+
+    .mini-bar-wrap .bar-lbl {
+      font-size: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .mini-bar-track {
+      flex: 1;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    #checkpointBarFill {
+      background: linear-gradient(90deg, #ff6b35, #ffd447, #3dff9a);
+      box-shadow: 0 0 8px rgba(255, 212, 71, 0.65);
+    }
+
+    #turboBarFill {
+      background: linear-gradient(90deg, #009dff, #00f0ff, #ff2e93);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+    }
+
+    /* ספידומטר צף נקי */
+    .speed-chip {
+      position: absolute;
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      pointer-events: none;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      background: linear-gradient(180deg, rgba(10, 14, 34, 0.72), rgba(6, 8, 22, 0.82));
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      border-radius: 999px;
+      padding: 2px 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      direction: ltr;
+    }
+
+    .speed-chip .spd-val {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      color: #00f0ff;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .speed-chip .spd-unit {
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .speed-chip.turbo-on {
+      border-color: #ff2e93;
+      box-shadow: 0 0 18px rgba(255, 46, 147, 0.85);
+    }
+
+    .speed-chip.turbo-on .spd-val {
+      color: #ffd447;
+    }
+
+    /* =====================================================================
+       פופאפים מרכזיים (ספירה לאחור, צ'קפוינט, מעבר קרוב)
+       ===================================================================== */
+    #countdownBanner {
+      position: absolute;
+      top: 32%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      z-index: 30;
+      pointer-events: none;
+      font-size: clamp(56px, 16vw, 112px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      text-align: center;
+      color: #ffd447;
+      text-shadow:
+        0 6px 0 #c73222,
+        0 12px 26px rgba(0, 0, 0, 0.65),
+        0 0 30px rgba(255, 212, 71, 0.8);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    #countdownBanner.show {
+      opacity: 1;
+      animation: popCount 0.45s cubic-bezier(0.2, 1.4, 0.3, 1);
+    }
+
+    @keyframes popCount {
+      0% { transform: translate(-50%, -50%) scale(1.65); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    #eventBanner {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      pointer-events: none;
+      font-size: clamp(22px, 6.2vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      white-space: nowrap;
+      color: #3dff9a;
+      text-shadow: 0 3px 0 #073828, 0 6px 16px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.25s;
+    }
+
+    #eventBanner.show {
+      opacity: 1;
+      transform: translate(-50%, -65%) scale(1.06);
+    }
+
+    /* =====================================================================
+       כפתורי מגע ארקייד בתחתית המסך (תמיכה מלאה ב-Multi-Touch)
+       שמאל/ימין ממוקמים פיזית בשמאל למטה; גז/ברקס/טורבו בימין למטה
+       ===================================================================== */
+    #touchControls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 22;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      pointer-events: none;
+      direction: ltr; /* שומר על שמאל פיזי לשמאל וימין פיזי לימין */
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .arcade-btn {
+      position: relative;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(30, 42, 86, 0.78), rgba(10, 14, 34, 0.88));
+      color: #fff;
+      font-family: inherit;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45), 0 10px 20px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.06s, box-shadow 0.06s, filter 0.06s;
+      touch-action: none;
+    }
+
+    .arcade-btn.pressed {
+      transform: translateY(4px) scale(0.96);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 2px 8px rgba(0, 0, 0, 0.4);
+      filter: brightness(1.22);
+    }
+
+    .steer-btn {
+      width: clamp(66px, 18.5vw, 88px);
+      height: clamp(72px, 20vw, 94px);
+      font-size: clamp(26px, 7.5vw, 34px);
+      border-color: rgba(0, 240, 255, 0.55);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+    }
+
+    .steer-btn .sub {
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.82;
+    }
+
+    .right-pad {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .pedals-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .brake-btn {
+      width: clamp(58px, 15.5vw, 76px);
+      height: clamp(62px, 16.5vw, 78px);
+      background: linear-gradient(180deg, rgba(168, 28, 56, 0.82), rgba(76, 10, 24, 0.92));
+      border-color: rgba(255, 110, 130, 0.72);
+      font-size: 13px;
+    }
+
+    .gas-btn {
+      width: clamp(68px, 19vw, 92px);
+      height: clamp(82px, 22vw, 108px);
+      background: linear-gradient(180deg, rgba(22, 186, 108, 0.84), rgba(10, 96, 54, 0.94));
+      border-color: rgba(110, 255, 180, 0.78);
+      font-size: 17px;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .gas-btn.auto-active {
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(61, 255, 154, 0.55);
+    }
+
+    .turbo-btn {
+      width: clamp(134px, 36vw, 176px);
+      height: clamp(44px, 11vw, 52px);
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 46, 147, 0.85), rgba(0, 195, 255, 0.88));
+      border-color: #fff;
+      flex-direction: row;
+      gap: 6px;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      opacity: 0.5;
+    }
+
+    .turbo-btn.ready {
+      opacity: 1;
+      animation: turboGlow 0.9s infinite alternate;
+    }
+
+    @keyframes turboGlow {
+      from { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 0 12px rgba(0, 240, 255, 0.65); }
+      to { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 0 24px rgba(255, 46, 147, 0.95); }
+    }
+
+    /* התאמה למצב לרוחב (Landscape) בטלפון */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .steer-btn {
+        width: 68px;
+        height: 68px;
+        font-size: 26px;
+      }
+      .gas-btn {
+        width: 72px;
+        height: 76px;
+        font-size: 15px;
+      }
+      .brake-btn {
+        width: 60px;
+        height: 58px;
+        font-size: 12px;
+      }
+      .turbo-btn {
+        width: 140px;
+        height: 38px;
+        font-size: 13px;
+      }
+      .speed-chip {
+        bottom: max(12px, env(safe-area-inset-bottom));
+      }
+      .hud-badge .val {
+        font-size: 14px;
+      }
+      .hud-badge.time-box .val {
+        font-size: 18px;
+      }
+    }
+
+    /* שורת מקשי מקלדת עדינה למחשב שולחני */
+    #desktopHintBar {
+      position: absolute;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(8, 12, 30, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      direction: rtl;
+    }
+
+    #desktopHintBar kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffd447;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      margin: 0 2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+      #desktopHintBar.visible {
+        display: flex;
+      }
+      #touchControls {
+        opacity: 0.92;
+      }
+    }
+
+    .pause-keys-ref {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .pause-keys-ref kbd {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #00f0ff;
+      font-family: inherit;
+      font-weight: 900;
+    }
+
+    /* =====================================================================
+       מסכי פתיחה / השהיה / סיום משחק
+       ===================================================================== */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 35%, rgba(255, 46, 147, 0.18), rgba(8, 12, 32, 0.68) 65%, rgba(5, 8, 22, 0.85));
+      backdrop-filter: blur(4px);
+      direction: rtl;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .logo-wrap {
+      margin-bottom: 12px;
+      animation: floatLogo 2.8s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .logo-sub-top {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.85);
+      margin-bottom: 2px;
+    }
+
+    .logo-main {
+      margin: 0;
+      font-size: clamp(36px, 11vw, 68px);
+      font-weight: 900;
+      font-style: italic;
+      line-height: 0.96;
+      background: linear-gradient(180deg, #fff8b8 0%, #ffd447 36%, #ff6b35 72%, #ff2e93 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 5px 0 #4d0a34) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+    }
+
+    .logo-year {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff2e93, #ff6b35);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 14px rgba(255, 46, 147, 0.55);
+    }
+
+    .panel-card {
+      width: min(94vw, 410px);
+      background: linear-gradient(180deg, rgba(16, 22, 54, 0.88), rgba(9, 13, 34, 0.92));
+      border: 2px solid rgba(0, 240, 255, 0.35);
+      border-radius: 22px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .selector-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .selector-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.78);
+      text-align: right;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.88);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(180deg, #00f0ff, #0099cc);
+      border-color: #fff;
+      color: #061428;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+    }
+
+    .pill-btn.track-btn.active {
+      background: linear-gradient(180deg, #ffd447, #ff8f26);
+      color: #291200;
+      box-shadow: 0 0 14px rgba(255, 180, 50, 0.55);
+    }
+
+    .toggles-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .switch-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      background: #2b355c;
+      color: #cbd5f5;
+      transition: all 0.15s;
+    }
+
+    .switch-btn.on {
+      background: linear-gradient(90deg, #22e58b, #00d4ff);
+      color: #041d1c;
+    }
+
+    .start-cta {
+      width: 100%;
+      border: 2px solid #fff6c2;
+      border-radius: 16px;
+      padding: 13px 18px;
+      background: linear-gradient(180deg, #ff5ea8 0%, #ff2e93 48%, #c91268 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      font-style: italic;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #660634, 0 12px 24px rgba(255, 46, 147, 0.55);
+      transition: transform 0.08s, box-shadow 0.08s;
+      margin-top: 2px;
+    }
+
+    .start-cta:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #660634, 0 4px 12px rgba(255, 46, 147, 0.45);
+    }
+
+    .high-score-line {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sun-gold);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .controls-hint {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.68);
+      line-height: 1.45;
+    }
+
+    .ios-install-hint {
+      font-size: 11px;
+      font-weight: 700;
+      color: #8eeeff;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 10px;
+      padding: 6px 8px;
+      line-height: 1.4;
+    }
+
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .stat-tile .s-lbl {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 700;
+    }
+
+    .stat-tile .s-val {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+    }
+
+    .new-record-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffd447, #ff6b35);
+      color: #2c1000;
+      font-size: 12px;
+      font-weight: 900;
+      animation: pulseTime 0.6s infinite alternate;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- קנבס ראשי -->
+    <canvas id="gameCanvas"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- HUD בזמן משחק -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-row">
+        <div class="hud-cluster">
+          <div class="hud-badge time-box" id="timeBox">
+            <span class="lbl">זמן</span>
+            <span class="val" id="hudTime">45</span>
+          </div>
+          <div class="hud-badge">
+            <span class="lbl">ניקוד</span>
+            <span class="val" id="hudScore">0</span>
+          </div>
+          <div class="hud-badge">
+            <span class="lbl">מרחק</span>
+            <span class="val" id="hudDist">0.0</span>
+          </div>
+          <div class="hud-badge stage-box">
+            <span class="lbl">שלב <span id="hudStageNum">1</span></span>
+            <span class="val" id="hudStageName">חוף הדקלים</span>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <button class="hud-icon-btn auto-btn active-auto" id="hudAutoGasBtn" title="גז אוטומטי">
+            <span>גז</span><span id="hudAutoState">ON</span>
+          </button>
+          <button class="hud-icon-btn" id="hudMusicBtn" title="מוזיקה">🎵</button>
+          <button class="hud-icon-btn" id="hudSfxBtn" title="אפקטים">🔊</button>
+          <button class="hud-icon-btn" id="hudPauseBtn" title="השהיה">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-bars-row">
+        <div class="mini-bar-wrap">
+          <span class="bar-lbl">🏁 לביקורת</span>
+          <div class="mini-bar-track"><div class="mini-bar-fill" id="checkpointBarFill"></div></div>
+        </div>
+        <div class="mini-bar-wrap">
+          <span class="bar-lbl">⚡ טורבו</span>
+          <div class="mini-bar-track"><div class="mini-bar-fill" id="turboBarFill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- מד מהירות תחתון -->
+    <div id="speedChip" class="speed-chip hidden">
+      <span class="spd-val" id="hudSpeed">0</span>
+      <span class="spd-unit">קמ״ש</span>
+    </div>
+
+    <!-- מקרא מקלדת למחשב שולחני -->
+    <div id="desktopHintBar">
+      <span><kbd>↑</kbd> גז</span>
+      <span>•</span>
+      <span><kbd>↓</kbd> ברקס</span>
+      <span>•</span>
+      <span><kbd>←</kbd><kbd>→</kbd> היגוי</span>
+      <span>•</span>
+      <span><kbd>Space</kbd> טורבו</span>
+      <span>•</span>
+      <span><kbd>ESC</kbd> השהייה</span>
+    </div>
+
+    <!-- באנרים לאירועים וספירה לאחור -->
+    <div id="countdownBanner">3</div>
+    <div id="eventBanner">+15 שנ׳!</div>
+
+    <!-- בקרי מגע ארקייד לנייד -->
+    <div id="touchControls" class="hidden">
+      <div class="ctrl-group" id="steerPad">
+        <button class="arcade-btn steer-btn" id="btnLeft" aria-label="שמאלה">
+          <span>◀</span>
+          <span class="sub">שמאל</span>
+        </button>
+        <button class="arcade-btn steer-btn" id="btnRight" aria-label="ימינה">
+          <span>▶</span>
+          <span class="sub">ימין</span>
+        </button>
+      </div>
+
+      <div class="ctrl-group right-pad">
+        <button class="arcade-btn turbo-btn" id="btnTurbo" aria-label="טורבו">
+          <span>⚡</span>
+          <span>טורבו</span>
+        </button>
+        <div class="pedals-row">
+          <button class="arcade-btn brake-btn" id="btnBrake" aria-label="ברקס">
+            <span>ברקס</span>
+          </button>
+          <button class="arcade-btn gas-btn" id="btnGas" aria-label="גז">
+            <span>גז</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- מסך פתיחה -->
+    <div id="startScreen" class="overlay-screen">
+      <div class="logo-wrap">
+        <div class="logo-sub-top">SEGA STYLE TROPICAL ARCADE</div>
+        <h1 class="logo-main">טרופיק ראן</h1>
+        <div class="logo-year">★ 1986 EDITION ★</div>
+      </div>
+
+      <div class="panel-card">
+        <div class="high-score-line" id="startHighScore">שיא אישי: 0 נק׳</div>
+
+        <div class="selector-row">
+          <div class="selector-label">רמת קושי</div>
+          <div class="pill-group">
+            <button class="pill-btn diff-btn active" data-diff="normal">רגיל</button>
+            <button class="pill-btn diff-btn" data-diff="fast">מהיר</button>
+            <button class="pill-btn diff-btn" data-diff="hard">ארקייד</button>
+          </div>
+        </div>
+
+        <div class="selector-row">
+          <div class="selector-label">פסקול טרופי (Web Audio FM)</div>
+          <div class="pill-group">
+            <button class="pill-btn track-btn active" data-track="0">🌴 חוף השמש</button>
+            <button class="pill-btn track-btn" data-track="1">🌅 בריזת הערב</button>
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <span>גז אוטומטי (נוח למשחק ביד אחת)</span>
+          <button class="switch-btn on" id="startAutoGasToggle">פעיל</button>
+        </div>
+
+        <button class="start-cta" id="startBtn">צא לדרך! 🏁</button>
+
+        <div class="controls-hint">
+          מובייל: כפתורי היגוי בתחתית • מקלדת: חצים / WASD • טורבו: רווח / Shift • השהיה: P
+        </div>
+
+        <div class="ios-install-hint hidden" id="iosHintStart">
+          למסך מלא באייפון: שתף ⬆️ ← הוספה למסך הבית • סובבו לרוחב לחוויית ארקייד רחבה
+        </div>
+      </div>
+    </div>
+
+    <!-- מסך השהיה -->
+    <div id="pauseScreen" class="overlay-screen hidden">
+      <div class="panel-card">
+        <h2 style="margin:0; font-size:28px; color:#ffd447; font-style:italic;">המשחק מושהה</h2>
+
+        <div class="selector-row">
+          <div class="selector-label">פסקול טרופי</div>
+          <div class="pill-group">
+            <button class="pill-btn track-btn active" data-track="0">🌴 חוף השמש</button>
+            <button class="pill-btn track-btn" data-track="1">🌅 בריזת הערב</button>
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <span>סאונד ומוזיקה</span>
+          <button class="switch-btn on" id="pauseMuteToggle">פעיל</button>
+        </div>
+
+        <div class="pause-keys-ref">
+          <span><kbd>↑</kbd> גז</span>
+          <span><kbd>↓</kbd> ברקס</span>
+          <span><kbd>← →</kbd> היגוי</span>
+          <span><kbd>Space</kbd>/<kbd>Shift</kbd> טורבו</span>
+          <span><kbd>ESC</kbd> השהייה</span>
+        </div>
+
+        <button class="start-cta" id="resumeBtn">המשך משחק ▶</button>
+        <button class="pill-btn" id="restartFromPauseBtn" style="padding:11px; font-size:14px;">התחל מחדש 🔄</button>
+        <button class="pill-btn" id="pauseToMenuBtn" style="padding:10px; font-size:13px;">מסך פתיחה</button>
+        <div class="ios-install-hint hidden" id="iosHintPause">
+          למסך מלא באייפון: שתף ⬆️ ← הוספה למסך הבית
+        </div>
+      </div>
+    </div>
+
+    <!-- מסך סיום משחק -->
+    <div id="gameOverScreen" class="overlay-screen hidden">
+      <div class="logo-wrap" style="animation:none; margin-bottom:8px;">
+        <div class="logo-sub-top" style="color:#ff5ea8;">FINISH</div>
+        <h2 class="logo-main" style="font-size:clamp(34px,10vw,54px);" id="gameOverTitle">נגמר הזמן!</h2>
+      </div>
+
+      <div class="panel-card">
+        <div id="newRecordBadge" class="new-record-badge hidden">🏆 שיא חדש!</div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="s-lbl">ניקוד סופי</div>
+            <div class="s-val" id="finalScore" style="color:#ffd447;">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="s-lbl">מרחק</div>
+            <div class="s-val" id="finalDist">0.0 ק״מ</div>
+          </div>
+          <div class="stat-tile">
+            <div class="s-lbl">שערי ביקורת</div>
+            <div class="s-val" id="finalCheckpoints" style="color:#3dff9a;">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="s-lbl">מהירות שיא</div>
+            <div class="s-val" id="finalTopSpeed" style="color:#00f0ff;">0 קמ״ש</div>
+          </div>
+        </div>
+
+        <button class="start-cta" id="playAgainBtn">שחק שוב 🏁</button>
+        <button class="pill-btn" id="backToMenuBtn" style="padding:10px; font-size:13px;">חזרה למסך הראשי</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. קבועים והגדרות שלבים (חוף הדקלים / לגונת השקיעה / מפרץ הניאון)
+         ===================================================================== */
+      const STORAGE_KEY = 'tropicRun86_highScore_v1';
+
+      const DIFFICULTIES = {
+        normal: { maxSpeed: 12200, trafficCount: 16, startTime: 46, cpBonus: 18, aiSpeedMul: 0.90, label: 'רגיל' },
+        fast:   { maxSpeed: 13600, trafficCount: 22, startTime: 42, cpBonus: 16, aiSpeedMul: 1.00, label: 'מהיר' },
+        hard:   { maxSpeed: 15000, trafficCount: 28, startTime: 38, cpBonus: 14, aiSpeedMul: 1.12, label: 'ארקייד' }
+      };
+
+      const STAGES = [
+        {
+          name: 'חוף הדקלים',
+          skyTop: '#0b7ed9',
+          skyMid: '#3dc9ff',
+          skyBot: '#fff1b8',
+          sunColor: '#ffe05e',
+          sunGlow: 'rgba(255, 224, 94, 0.55)',
+          sunY: 0.34,
+          seaTop: '#0096c7',
+          seaBot: '#00d4d8',
+          island: '#196f85',
+          sandLight: '#f6d68b',
+          sandDark: '#e4b965',
+          roadLight: '#5a5f70',
+          roadDark: '#4f5464',
+          rumbleLight: '#ff3b4f',
+          rumbleDark: '#ffffff',
+          laneColor: 'rgba(255, 255, 255, 0.88)',
+          fog: 'rgba(210, 244, 255, 0.25)',
+          isNight: false,
+          horizonTrim: 'rgba(255,255,255,0.4)'
+        },
+        {
+          name: 'לגונת השקיעה',
+          skyTop: '#4a1d6f',
+          skyMid: '#d93d7a',
+          skyBot: '#ffab5e',
+          sunColor: '#ffcf48',
+          sunGlow: 'rgba(255, 110, 80, 0.65)',
+          sunY: 0.42,
+          seaTop: '#6d236b',
+          seaBot: '#ff7d57',
+          island: '#3a144a',
+          sandLight: '#e99e77',
+          sandDark: '#cf7d5c',
+          roadLight: '#49405b',
+          roadDark: '#3f364f',
+          rumbleLight: '#ff3d77',
+          rumbleDark: '#ffe6b8',
+          laneColor: 'rgba(255, 232, 160, 0.85)',
+          fog: 'rgba(255, 140, 110, 0.24)',
+          isNight: false,
+          horizonTrim: 'rgba(255, 180, 110, 0.55)'
+        },
+        {
+          name: 'מפרץ הניאון',
+          skyTop: '#07091f',
+          skyMid: '#1c154d',
+          skyBot: '#8b2478',
+          sunColor: '#ff3b9a',
+          sunGlow: 'rgba(255, 46, 147, 0.65)',
+          sunY: 0.46,
+          seaTop: '#0b183d',
+          seaBot: '#00a8b8',
+          island: '#120b2e',
+          sandLight: '#333158',
+          sandDark: '#262445',
+          roadLight: '#282c42',
+          roadDark: '#212438',
+          rumbleLight: '#00f0ff',
+          rumbleDark: '#ff2e93',
+          laneColor: 'rgba(0, 240, 255, 0.82)',
+          fog: 'rgba(130, 30, 120, 0.24)',
+          isNight: true,
+          horizonTrim: '#00f0ff'
+        }
+      ];
+
+      // פרמטרי מנוע הכביש הפסאודו-תלת־ממדי
+      const SEGMENT_LENGTH = 200;
+      const RUMBLE_LENGTH = 3;
+      const ROAD_WIDTH = 2000;
+      const LANES = 3;
+      const DRAW_DISTANCE = 200;
+      const FIELD_OF_VIEW = 100;
+      const CAMERA_HEIGHT = 1000;
+      const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * Math.PI / 180);
+      const STAGE_SEGMENT_SPAN = 420; // כל כמה סגמנטים יש שער ביקורת ומעבר שלב
+
+      /* =====================================================================
+         2. מנוע סאונד ומוזיקה טרופית פרוצדורלית (Web Audio API - Sega FM)
+         ===================================================================== */
+      const SoundEngine = {
+        ctx: null,
+        masterGain: null,
+        musicGain: null,
+        sfxGain: null,
+        engineOsc: null,
+        engineSubOsc: null,
+        engineGain: null,
+        musicEnabled: true,
+        sfxEnabled: true,
+        trackIndex: 0,
+        isPlayingMusic: false,
+        step: 0,
+        timerId: null,
+        noiseBuffer: null,
+
+        init() {
+          // הגדרת audioSession לניגון גם במצב שקט באייפון (iOS 17+)
+          try {
+            if ('audioSession' in navigator) {
+              navigator.audioSession.type = 'playback';
+            }
+          } catch (_) {}
+
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+              this.ctx.resume().catch(() => {});
+            }
+            this.unlockSilent();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.unlockSilent();
+          // יצירת ערוצי עוצמה ראשיים למוזיקה ולאפקטים
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.85;
+          this.masterGain.connect(this.ctx.destination);
+          this.musicGain = this.ctx.createGain();
+          this.musicGain.gain.value = this.musicEnabled ? 0.55 : 0;
+          this.musicGain.connect(this.masterGain);
+          this.sfxGain = this.ctx.createGain();
+          this.sfxGain.gain.value = this.sfxEnabled ? 0.55 : 0;
+          this.sfxGain.connect(this.masterGain);
+
+          // באפר רעש לבן לקצב (סנר/שייקר/טורבו/חול)
+          const bufLen = this.ctx.sampleRate * 1.0;
+          this.noiseBuffer = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          // מנוע רציף שמגיב למהירות
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineOsc.type = 'sawtooth';
+          this.engineSubOsc = this.ctx.createOscillator();
+          this.engineSubOsc.type = 'triangle';
+          const engineFilter = this.ctx.createBiquadFilter();
+          engineFilter.type = 'lowpass';
+          engineFilter.frequency.value = 340;
+          this.engineGain = this.ctx.createGain();
+          this.engineGain.gain.value = 0;
+
+          this.engineOsc.connect(engineFilter);
+          this.engineSubOsc.connect(engineFilter);
+          engineFilter.connect(this.engineGain);
+          this.engineGain.connect(this.sfxGain);
+          this.engineOsc.start();
+          this.engineSubOsc.start();
+        },
+
+        unlockSilent() {
+          if (!this.ctx) return;
+          try {
+            const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = silentBuf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        },
+
+        setSfxEnabled(on) {
+          this.sfxEnabled = on;
+          if (this.sfxGain && this.ctx) {
+            this.sfxGain.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.04);
+          }
+        },
+
+        setMusicEnabled(on) {
+          this.musicEnabled = on;
+          if (this.musicGain && this.ctx) {
+            this.musicGain.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.04);
+          }
+          if (on && !this.isPlayingMusic && this.ctx) {
+            this.startMusic();
+          }
+        },
+
+        setTrack(idx) {
+          this.trackIndex = idx;
+          this.step = 0;
+        },
+
+        updateEngine(speedRatio, isTurbo, active) {
+          if (!this.ctx || !this.engineGain) return;
+          const t = this.ctx.currentTime;
+          if (!active || !this.sfxEnabled) {
+            this.engineGain.gain.setTargetAtTime(0, t, 0.08);
+            return;
+          }
+          const baseFreq = 58 + speedRatio * 130 + (isTurbo ? 42 : 0);
+          this.engineOsc.frequency.setTargetAtTime(baseFreq, t, 0.05);
+          this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, t, 0.05);
+          const vol = 0.04 + speedRatio * 0.09 + (isTurbo ? 0.04 : 0);
+          this.engineGain.gain.setTargetAtTime(vol, t, 0.06);
+        },
+
+        // נגינת פסקול טרופי עליז בסגנון OutRun (FM Marimba + Brass + Bass + Groove)
+        startMusic() {
+          if (!this.ctx || this.isPlayingMusic) return;
+          this.isPlayingMusic = true;
+          const bpm = this.trackIndex === 0 ? 128 : 118;
+          const stepMs = (60 / bpm / 4) * 1000;
+
+          const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+          // טראק 0: "חוף השמש" (C Major / Fmaj7 / G7 / Am7)
+          const sunLead = [
+            72, 0, 76, 79,  0, 76, 74, 72,   77, 0, 79, 81,  0, 79, 76, 0,
+            74, 0, 79, 83,  0, 81, 79, 76,   72, 0, 76, 79,  84, 0, 79, 0
+          ];
+          const sunBass = [
+            36, 0, 36, 43,  0, 36, 43, 0,    41, 0, 41, 48,  0, 41, 45, 0,
+            43, 0, 43, 50,  0, 43, 47, 0,    45, 0, 45, 52,  43, 0, 48, 0
+          ];
+          const sunChords = [
+            [60, 64, 67, 71], [65, 69, 72, 76], [67, 71, 74, 77], [69, 72, 76, 79]
+          ];
+
+          // טראק 1: "בריזת הערב" (Fmaj7 / Em7 / Dm7 / Cmaj7)
+          const breezeLead = [
+            76, 0, 79, 81,  0, 79, 76, 72,   74, 0, 76, 79,  0, 76, 74, 71,
+            72, 0, 74, 76,  0, 79, 76, 74,   71, 0, 74, 79,  76, 0, 72, 0
+          ];
+          const breezeBass = [
+            41, 0, 48, 41,  0, 41, 45, 0,    40, 0, 47, 40,  0, 40, 43, 0,
+            38, 0, 45, 38,  0, 38, 41, 0,    36, 0, 43, 36,  43, 0, 48, 0
+          ];
+          const breezeChords = [
+            [65, 69, 72, 76], [64, 67, 71, 74], [62, 65, 69, 72], [60, 64, 67, 71]
+          ];
+
+          const tick = () => {
+            if (!this.isPlayingMusic || !this.ctx) return;
+            if (this.musicEnabled && this.ctx.state === 'running') {
+              const s = this.step % 32;
+              const now = this.ctx.currentTime;
+              const leadSeq = this.trackIndex === 0 ? sunLead : breezeLead;
+              const bassSeq = this.trackIndex === 0 ? sunBass : breezeBass;
+              const chords = this.trackIndex === 0 ? sunChords : breezeChords;
+
+              // ליד מרימבה / סטיל דראם טרופי
+              const note = leadSeq[s];
+              if (note > 0) {
+                this.playTone(midiToFreq(note), 'triangle', 0.16, 0.22, now, this.musicGain);
+                this.playTone(midiToFreq(note) * 2, 'sine', 0.08, 0.07, now, this.musicGain);
+              }
+
+              // בס קופצני בסגנון FM
+              const bass = bassSeq[s];
+              if (bass > 0) {
+                this.playTone(midiToFreq(bass), 'sawtooth', 0.15, 0.16, now, this.musicGain, 520);
+              }
+
+              // אקורדים טרופיים בתחילת כל תיבה
+              if (s % 8 === 0) {
+                const chord = chords[Math.floor(s / 8)];
+                chord.forEach(m => {
+                  this.playTone(midiToFreq(m), 'sine', 0.42, 0.055, now, this.musicGain);
+                });
+              }
+
+              // קצב: קיק, סנר ושייקר
+              if (s % 4 === 0) this.playKick(now, 0.34);
+              if (s % 8 === 4) this.playSnare(now, 0.18);
+              if (s % 2 === 1) this.playShaker(now, 0.06);
+            }
+            this.step++;
+            this.timerId = setTimeout(tick, stepMs);
+          };
+
+          tick();
+        },
+
+        stopMusic() {
+          this.isPlayingMusic = false;
+          if (this.timerId) {
+            clearTimeout(this.timerId);
+            this.timerId = null;
+          }
+        },
+
+        playTone(freq, type, dur, vol, startTime, dest, filterFreq = 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.linearRampToValueAtTime(vol, startTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+          if (filterFreq > 0) {
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(filterFreq, startTime);
+            osc.connect(flt);
+            flt.connect(gain);
+          } else {
+            osc.connect(gain);
+          }
+
+          gain.connect(dest);
+          osc.start(startTime);
+          osc.stop(startTime + dur + 0.02);
+        },
+
+        playKick(now, vol) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        },
+
+        playSnare(now, vol) {
+          if (!this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = 1800;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.musicGain);
+          src.start(now);
+          src.stop(now + 0.12);
+        },
+
+        playShaker(now, vol) {
+          if (!this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'highpass';
+          flt.frequency.value = 6000;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.musicGain);
+          src.start(now);
+          src.stop(now + 0.05);
+        },
+
+        // אפקטי משחק
+        sfxCoin() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          this.playTone(988, 'sine', 0.1, 0.25, now, this.sfxGain);
+          this.playTone(1319, 'sine', 0.18, 0.25, now + 0.07, this.sfxGain);
+        },
+
+        sfxTurboPickup() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          [523, 659, 784, 1046].forEach((f, i) => {
+            this.playTone(f, 'triangle', 0.12, 0.22, now + i * 0.045, this.sfxGain);
+          });
+        },
+
+        sfxNearMiss() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          this.playTone(480, 'triangle', 0.14, 0.2, now, this.sfxGain);
+          this.playTone(760, 'sine', 0.18, 0.22, now + 0.05, this.sfxGain);
+        },
+
+        sfxTurboBoost() {
+          if (!this.ctx || !this.sfxEnabled || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.setValueAtTime(400, now);
+          flt.frequency.exponentialRampToValueAtTime(2200, now + 0.35);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.sfxGain);
+          src.start(now);
+          src.stop(now + 0.46);
+        },
+
+        sfxCrash() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          this.playTone(120, 'sawtooth', 0.25, 0.35, now, this.sfxGain, 400);
+          if (this.noiseBuffer) {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.value = 900;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            src.connect(flt);
+            flt.connect(gain);
+            gain.connect(this.sfxGain);
+            src.start(now);
+            src.stop(now + 0.3);
+          }
+        },
+
+        sfxCountdown(go) {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          this.playTone(go ? 880 : 440, 'square', go ? 0.32 : 0.14, 0.16, now, this.sfxGain);
+        },
+
+        sfxCheckpoint() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          [523, 659, 784, 1046, 1318].forEach((f, i) => {
+            this.playTone(f, 'triangle', 0.22, 0.24, now + i * 0.06, this.sfxGain);
+          });
+        },
+
+        sfxGameOver() {
+          if (!this.ctx || !this.sfxEnabled) return;
+          const now = this.ctx.currentTime;
+          [392, 349, 330, 261].forEach((f, i) => {
+            this.playTone(f, 'sawtooth', 0.24, 0.18, now + i * 0.14, this.sfxGain, 900);
+          });
+        }
+      };
+
+      /* =====================================================================
+         3. אלמנטי DOM ומצב המשחק
+         ===================================================================== */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const hud = document.getElementById('hud');
+      const speedChip = document.getElementById('speedChip');
+      const desktopHintBar = document.getElementById('desktopHintBar');
+      const touchControls = document.getElementById('touchControls');
+      const startScreen = document.getElementById('startScreen');
+      const pauseScreen = document.getElementById('pauseScreen');
+      const gameOverScreen = document.getElementById('gameOverScreen');
+      const countdownBanner = document.getElementById('countdownBanner');
+      const eventBanner = document.getElementById('eventBanner');
+
+      const hudTime = document.getElementById('hudTime');
+      const timeBox = document.getElementById('timeBox');
+      const hudScore = document.getElementById('hudScore');
+      const hudDist = document.getElementById('hudDist');
+      const hudStageNum = document.getElementById('hudStageNum');
+      const hudStageName = document.getElementById('hudStageName');
+      const hudSpeed = document.getElementById('hudSpeed');
+      const checkpointBarFill = document.getElementById('checkpointBarFill');
+      const turboBarFill = document.getElementById('turboBarFill');
+
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnGas = document.getElementById('btnGas');
+      const btnBrake = document.getElementById('btnBrake');
+      const btnTurbo = document.getElementById('btnTurbo');
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      let state = 'menu'; // menu | countdown | playing | paused | gameover
+      let difficultyKey = 'normal';
+      let autoGas = true;
+      let highScore = 0;
+      try {
+        highScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      } catch (_) {}
+      let segments = [];
+      let trackLength = 0;
+      let cars = [];
+      let particles = [];
+      let floatingPopups = [];
+
+      // מצב שחקן
+      let position = 0;
+      let playerX = 0;
+      let speed = 0;
+      let maxSpeed = DIFFICULTIES.normal.maxSpeed;
+      let score = 0;
+      let distanceMeters = 0;
+      let timeLeft = 46;
+      let stageIndex = 0;
+      let checkpointsReached = 0;
+      let nextCheckpointSeg = STAGE_SEGMENT_SPAN;
+      let topSpeedKmh = 0;
+
+      let turboCharge = 100; // 0..100
+      let turboTimer = 0;
+      let invulnTimer = 0;
+      let shakeIntensity = 0;
+      let cloudOffset = 0;
+      let countdownTimer = 0;
+      let countdownStep = 3;
+      let eventBannerTimer = 0;
+      let lastFrameTime = 0;
+      let animTime = 0;
+
+      // קלטים (משותף למקלדת + מגע מרובה)
+      const input = {
+        left: false,
+        right: false,
+        gas: false,
+        brake: false,
+        turbo: false
+      };
+
+      function vibrate(ms) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (_) {}
+        }
+      }
+
+      /* =====================================================================
+         4. בניית המסלול (עיקולים, גבעות, עצי דקל, פנסים, שלטים, מטבעות)
+         ===================================================================== */
+      function lastY() {
+        return segments.length === 0 ? 0 : segments[segments.length - 1].p2.world.y;
+      }
+
+      function addSegment(curve, y) {
+        const n = segments.length;
+        segments.push({
+          index: n,
+          p1: { world: { y: lastY(), z: n * SEGMENT_LENGTH }, camera: {}, screen: {} },
+          p2: { world: { y: y, z: (n + 1) * SEGMENT_LENGTH }, camera: {}, screen: {} },
+          curve: curve,
+          sprites: [],
+          cars: [],
+          isCheckpoint: false,
+          color: Math.floor(n / RUMBLE_LENGTH) % 2 ? 'dark' : 'light'
+        });
+      }
+
+      function easeIn(a, b, pct) { return a + (b - a) * Math.pow(pct, 2); }
+      function easeOut(a, b, pct) { return a + (b - a) * (1 - Math.pow(1 - pct, 2)); }
+      function easeInOut(a, b, pct) { return a + (b - a) * ((-Math.cos(pct * Math.PI) / 2) + 0.5); }
+
+      function addRoad(enter, hold, leave, curve, y) {
+        const startY = lastY();
+        const endY = startY + (Math.round(y) * SEGMENT_LENGTH);
+        const total = enter + hold + leave;
+        for (let n = 0; n < enter; n++) {
+          addSegment(easeIn(0, curve, n / enter), easeInOut(startY, endY, n / total));
+        }
+        for (let n = 0; n < hold; n++) {
+          addSegment(curve, easeInOut(startY, endY, (enter + n) / total));
+        }
+        for (let n = 0; n < leave; n++) {
+          addSegment(easeInOut(curve, 0, n / leave), easeInOut(startY, endY, (enter + hold + n) / total));
+        }
+      }
+
+      function buildTrack() {
+        segments = [];
+        // בונים מסלול עשיר באורך 3 מקטעי חוף חוזרים (לולאה חלקה)
+        const totalSegTarget = STAGE_SEGMENT_SPAN * 3;
+        addRoad(25, 45, 25, 0, 0);
+
+        while (segments.length < totalSegTarget) {
+          const curve = (Math.random() * 5.2 - 2.6);
+          const hill = (Math.random() * 44 - 22);
+          const len = 35 + Math.floor(Math.random() * 45);
+          addRoad(20, len, 20, Math.abs(curve) < 0.7 ? 0 : curve, hill);
+        }
+
+        trackLength = segments.length * SEGMENT_LENGTH;
+
+        // הצבת שערי ביקורת
+        for (let i = STAGE_SEGMENT_SPAN; i < segments.length; i += STAGE_SEGMENT_SPAN) {
+          segments[i].isCheckpoint = true;
+          segments[i].sprites.push({ type: 'checkpoint', offset: 0 });
+        }
+
+        // הצבת עצי דקל, פנסים, בקתות חוף ושלטי רטרו
+        for (let i = 10; i < segments.length; i += 6) {
+          if (segments[i].isCheckpoint) continue;
+          const sideLeft = -(1.38 + Math.random() * 1.1);
+          const sideRight = (1.38 + Math.random() * 1.1);
+
+          if (i % 18 === 0) {
+            segments[i].sprites.push({ type: 'billboard', offset: -1.65 });
+          } else {
+            segments[i].sprites.push({ type: 'palm', offset: sideLeft, swayPhase: Math.random() * Math.PI * 2 });
+          }
+
+          if (i % 12 === 0) {
+            segments[i].sprites.push({ type: 'lamp', offset: 1.25 });
+          } else if (i % 24 === 6) {
+            segments[i].sprites.push({ type: 'cabana', offset: sideRight + 0.55 });
+          } else {
+            segments[i].sprites.push({ type: 'palm', offset: sideRight, swayPhase: Math.random() * Math.PI * 2 });
+          }
+        }
+
+        // מטבעות ותאי טורבו לאורך המסלול
+        for (let i = 45; i < segments.length; i += 55) {
+          const laneOffset = [-0.58, 0, 0.58][Math.floor(Math.random() * 3)];
+          const isTurboCan = (i % 165 === 45);
+          if (isTurboCan) {
+            segments[i].sprites.push({ type: 'turbo', offset: laneOffset, collected: false });
+          } else {
+            for (let k = 0; k < 3; k++) {
+              if (segments[i + k * 2]) {
+                segments[i + k * 2].sprites.push({ type: 'coin', offset: laneOffset, collected: false });
+              }
+            }
+          }
+        }
+      }
+
+      const TRAFFIC_TYPES = ['buggy', 'sedan', 'camper', 'coupe', 'convertible'];
+
+      function buildTraffic() {
+        cars = [];
+        const cfg = DIFFICULTIES[difficultyKey];
+        for (let i = 0; i < cfg.trafficCount; i++) {
+          const lane = [-0.62, 0, 0.62][Math.floor(Math.random() * 3)];
+          const z = (Math.floor(Math.random() * (segments.length - 40)) + 25) * SEGMENT_LENGTH;
+          const type = TRAFFIC_TYPES[Math.floor(Math.random() * TRAFFIC_TYPES.length)];
+          const spd = (2600 + Math.random() * 2800) * cfg.aiSpeedMul;
+          const car = {
+            offset: lane,
+            z,
+            speed: spd,
+            type,
+            nearMissed: false,
+            percent: 0
+          };
+          cars.push(car);
+          findSegment(z).cars.push(car);
+        }
+      }
+
+      function findSegment(z) {
+        const len = segments.length;
+        if (len === 0) return null;
+        let idx = Math.floor(z / SEGMENT_LENGTH) % len;
+        if (idx < 0) idx += len;
+        return segments[idx];
+      }
+
+      /* =====================================================================
+         5. הטלת קואורדינטות תלת־ממדיות למסך
+         ===================================================================== */
+      function project(p, cameraX, cameraY, cameraZ, cameraDepth, w, h, roadW) {
+        p.camera.x = (p.world.x || 0) - cameraX;
+        p.camera.y = (p.world.y || 0) - cameraY;
+        p.camera.z = (p.world.z || 0) - cameraZ;
+        if (p.camera.z <= 0) {
+          p.screen.scale = 0;
+          return;
+        }
+        p.screen.scale = cameraDepth / p.camera.z;
+        p.screen.x = Math.round((w / 2) + (p.screen.scale * p.camera.x * w / 2));
+        p.screen.y = Math.round((h / 2) - (p.screen.scale * p.camera.y * h / 2));
+        p.screen.w = Math.round((p.screen.scale * roadW * w / 2));
+      }
+
+      /* =====================================================================
+         6. עדכון לוגיקת המשחק (פיזיקה, ניקוד, התנגשויות, חלקיקים)
+         ===================================================================== */
+      function triggerEventBanner(text, color = '#3dff9a') {
+        eventBanner.textContent = text;
+        eventBanner.style.color = color;
+        eventBanner.classList.remove('show');
+        void eventBanner.offsetWidth;
+        eventBanner.classList.add('show');
+        eventBannerTimer = 1.4;
+      }
+
+      function addFloatingPopup(text, x, y, color = '#ffd447') {
+        floatingPopups.push({ text, x, y, color, life: 1.0, vy: -60 });
+      }
+
+      function spawnParticle(x, y, vx, vy, color, size, life) {
+        if (particles.length > 90) return;
+        particles.push({ x, y, vx, vy, color, size, life, maxLife: life });
+      }
+
+      function update(dt) {
+        animTime += dt;
+
+        // מצב הדגמה אוטומטי ברקע מסך הפתיחה
+        if (state === 'menu') {
+          position = (position + dt * 5200) % trackLength;
+          cloudOffset += dt * 12;
+          return;
+        }
+
+        if (state === 'paused' || state === 'gameover') {
+          SoundEngine.updateEngine(0, false, false);
+          return;
+        }
+
+        // ספירה לאחור בהתחלה
+        if (state === 'countdown') {
+          countdownTimer -= dt;
+          if (countdownTimer <= 0) {
+            countdownStep--;
+            if (countdownStep > 0) {
+              countdownBanner.textContent = String(countdownStep);
+              countdownBanner.classList.remove('show');
+              void countdownBanner.offsetWidth;
+              countdownBanner.classList.add('show');
+              SoundEngine.sfxCountdown(false);
+              countdownTimer = 0.85;
+            } else if (countdownStep === 0) {
+              countdownBanner.textContent = 'סע!';
+              countdownBanner.classList.remove('show');
+              void countdownBanner.offsetWidth;
+              countdownBanner.classList.add('show');
+              SoundEngine.sfxCountdown(true);
+              countdownTimer = 0.6;
+            } else {
+              countdownBanner.classList.remove('show');
+              state = 'playing';
+            }
+          }
+          SoundEngine.updateEngine(0.15, false, true);
+          return;
+        }
+
+        // טיימר באנר אירוע
+        if (eventBannerTimer > 0) {
+          eventBannerTimer -= dt;
+          if (eventBannerTimer <= 0) eventBanner.classList.remove('show');
+        }
+
+        // טורבו
+        const wantTurbo = input.turbo && turboCharge > 12 && turboTimer <= 0;
+        if (wantTurbo) {
+          turboTimer = 2.1;
+          turboCharge = Math.max(0, turboCharge - 45);
+          shakeIntensity = 6;
+          SoundEngine.sfxTurboBoost();
+          triggerEventBanner('⚡ טורבו!', '#00f0ff');
+          vibrate(45);
+        }
+        if (turboTimer > 0) {
+          turboTimer -= dt;
+          if (turboTimer < 0) turboTimer = 0;
+        }
+
+        const isTurbo = turboTimer > 0;
+        const effectiveMaxSpeed = isTurbo ? maxSpeed * 1.32 : maxSpeed;
+        const speedRatio = Math.min(1.2, speed / maxSpeed);
+
+        // האצה / בלימה / גז אוטומטי
+        const accelerating = (input.gas || autoGas) && !input.brake;
+        if (input.brake) {
+          speed -= maxSpeed * 1.1 * dt;
+        } else if (isTurbo) {
+          speed += maxSpeed * 1.2 * dt;
+        } else if (accelerating) {
+          speed += maxSpeed * 0.56 * dt;
+        } else {
+          speed -= maxSpeed * 0.28 * dt;
+        }
+
+        // נסיעה מחוץ לכביש (חול)
+        const offRoad = Math.abs(playerX) > 1.02;
+        if (offRoad) {
+          if (speed > maxSpeed * 0.48) {
+            speed -= maxSpeed * 0.9 * dt;
+          }
+          shakeIntensity = Math.max(shakeIntensity, speedRatio * 3.5);
+          // חלקיקי חול
+          if (speed > 1500 && Math.random() < 0.7) {
+            const st = STAGES[stageIndex];
+            spawnParticle(
+              width * 0.5 + (Math.random() - 0.5) * 90,
+              height * 0.87,
+              (Math.random() - 0.5) * 140,
+              -40 - Math.random() * 80,
+              st.sandLight,
+              4 + Math.random() * 5,
+              0.42
+            );
+          }
+        }
+
+        speed = Math.max(0, Math.min(effectiveMaxSpeed, speed));
+
+        // היגוי + כוח צנטריפוגלי בעיקולים
+        const playerSeg = findSegment(position + 600);
+        const dx = dt * 1.85 * Math.max(0.32, speedRatio);
+        if (input.left) playerX -= dx;
+        if (input.right) playerX += dx;
+        playerX -= (dx * speedRatio * playerSeg.curve * 0.24);
+        playerX = Math.max(-2.1, Math.min(2.1, playerX));
+
+        // קידום מיקום
+        const oldPos = position;
+        position = (position + speed * dt) % trackLength;
+        distanceMeters += (speed * dt) / 48;
+        cloudOffset += (playerSeg.curve * speedRatio * dt * 14) + dt * 6;
+
+        // ניקוד על מהירות + טעינת טורבו
+        const kmh = Math.round((speed / maxSpeed) * 240);
+        if (kmh > topSpeedKmh) topSpeedKmh = kmh;
+        score += Math.floor(kmh * dt * 0.22);
+        if (!isTurbo && kmh > 120) {
+          turboCharge = Math.min(100, turboCharge + dt * (kmh / 32));
+        }
+
+        // מעבר שער ביקורת
+        const prevSegIdx = Math.floor(oldPos / SEGMENT_LENGTH);
+        const currSegIdx = Math.floor(position / SEGMENT_LENGTH);
+        if (prevSegIdx !== currSegIdx && segments[currSegIdx] && segments[currSegIdx].isCheckpoint) {
+          const cfg = DIFFICULTIES[difficultyKey];
+          timeLeft += cfg.cpBonus;
+          checkpointsReached++;
+          stageIndex = (stageIndex + 1) % STAGES.length;
+          score += 1000;
+          SoundEngine.sfxCheckpoint();
+          triggerEventBanner(`🏁 +${cfg.cpBonus} שנ׳ • ${STAGES[stageIndex].name}!`, '#3dff9a');
+          vibrate(60);
+        }
+
+        // איסוף מטבעות ותאי טורבו
+        for (let off = 0; off <= 3; off++) {
+          const seg = segments[(currSegIdx + off) % segments.length];
+          if (!seg) continue;
+          for (const sp of seg.sprites) {
+            if ((sp.type === 'coin' || sp.type === 'turbo') && !sp.collected) {
+              if (Math.abs(playerX - sp.offset) < 0.34) {
+                sp.collected = true;
+                if (sp.type === 'coin') {
+                  score += 200;
+                  turboCharge = Math.min(100, turboCharge + 8);
+                  SoundEngine.sfxCoin();
+                  addFloatingPopup('+200', width * 0.5, height * 0.66, '#ffd447');
+                } else {
+                  turboCharge = Math.min(100, turboCharge + 55);
+                  score += 350;
+                  SoundEngine.sfxTurboPickup();
+                  addFloatingPopup('⚡ +טורבו', width * 0.5, height * 0.62, '#00f0ff');
+                }
+              }
+            }
+          }
+        }
+
+        // עדכון מכוניות תנועה והתנגשויות / מעבר קרוב
+        if (invulnTimer > 0) invulnTimer -= dt;
+        const playerZ = (position + 600) % trackLength;
+
+        for (const car of cars) {
+          const oldCarSeg = findSegment(car.z);
+          car.z = (car.z + car.speed * dt) % trackLength;
+          car.percent = (car.z % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+          const newCarSeg = findSegment(car.z);
+          if (oldCarSeg !== newCarSeg) {
+            const idx = oldCarSeg.cars.indexOf(car);
+            if (idx > -1) oldCarSeg.cars.splice(idx, 1);
+            newCarSeg.cars.push(car);
+          }
+
+          let dz = car.z - playerZ;
+          if (dz < -trackLength / 2) dz += trackLength;
+          if (dz > trackLength / 2) dz -= trackLength;
+
+          if (dz > -120 && dz < 220) {
+            const dxCar = Math.abs(playerX - car.offset);
+            if (dxCar < 0.30 && invulnTimer <= 0) {
+              // התנגשות
+              speed = Math.max(1200, speed * 0.38);
+              playerX += (playerX < car.offset ? -0.32 : 0.32);
+              invulnTimer = 1.25;
+              shakeIntensity = 12;
+              turboTimer = 0;
+              SoundEngine.sfxCrash();
+              vibrate([40, 30, 60]);
+              for (let p = 0; p < 12; p++) {
+                spawnParticle(
+                  width * 0.5 + (Math.random() - 0.5) * 60,
+                  height * 0.80,
+                  (Math.random() - 0.5) * 260,
+                  -80 - Math.random() * 140,
+                  p % 2 === 0 ? '#ffd447' : '#ff4d6a',
+                  5 + Math.random() * 4,
+                  0.45
+                );
+              }
+            } else if (!car.nearMissed && dxCar >= 0.30 && dxCar < 0.62 && kmh > 130 && dz < 80) {
+              car.nearMissed = true;
+              score += 150;
+              turboCharge = Math.min(100, turboCharge + 14);
+              SoundEngine.sfxNearMiss();
+              addFloatingPopup('+150 מעבר קרוב!', width * 0.5, height * 0.58, '#00f0ff');
+            }
+          } else if (dz < -500) {
+            car.nearMissed = false;
+          }
+        }
+
+        // עדכון חלקיקים ופופאפים
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingPopups.length - 1; i >= 0; i--) {
+          const fp = floatingPopups[i];
+          fp.y += fp.vy * dt;
+          fp.life -= dt * 1.1;
+          if (fp.life <= 0) floatingPopups.splice(i, 1);
+        }
+
+        shakeIntensity = Math.max(0, shakeIntensity - dt * 18);
+
+        // שעון עצר
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          endGame();
+        }
+
+        // עדכון HUD
+        hudTime.textContent = String(Math.ceil(timeLeft));
+        timeBox.classList.toggle('low-time', timeLeft <= 10);
+        hudScore.textContent = score.toLocaleString('he-IL');
+        hudDist.textContent = (distanceMeters / 1000).toFixed(1);
+        hudStageNum.textContent = String(stageIndex + 1);
+        hudStageName.textContent = STAGES[stageIndex].name;
+        hudSpeed.textContent = String(kmh);
+        speedChip.classList.toggle('turbo-on', isTurbo);
+
+        const segInStage = currSegIdx % STAGE_SEGMENT_SPAN;
+        checkpointBarFill.style.width = `${Math.min(100, (segInStage / STAGE_SEGMENT_SPAN) * 100)}%`;
+        turboBarFill.style.width = `${Math.min(100, turboCharge)}%`;
+        btnTurbo.classList.toggle('ready', turboCharge > 12);
+
+        SoundEngine.updateEngine(speedRatio, isTurbo, true);
+      }
+
+      /* =====================================================================
+         7. ציור שמיים טרופיים, ים, איים, דקלים, מכוניות ושחקן
+         ===================================================================== */
+      function drawPoly(x1, y1, x2, y2, x3, y3, x4, y4, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.lineTo(x4, y4);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawBackground(st) {
+        const horizonY = Math.round(height * 0.5);
+
+        // גרדיאנט שמיים
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, st.skyTop);
+        skyGrad.addColorStop(0.58, st.skyMid);
+        skyGrad.addColorStop(1, st.skyBot);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY + 2);
+
+        // כוכבים במפרץ הניאון
+        if (st.isNight) {
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          for (let i = 0; i < 36; i++) {
+            const sx = ((i * 97 + cloudOffset * 0.15) % width + width) % width;
+            const sy = (i * 43) % (horizonY * 0.65);
+            ctx.fillRect(sx, sy, (i % 3 === 0 ? 2 : 1.5), (i % 3 === 0 ? 2 : 1.5));
+          }
+        }
+
+        // שמש טרופית מפוספסת בסגנון OutRun
+        const sunX = width * 0.5 - ((cloudOffset * 0.35) % 80) * 0.1;
+        const sunY = height * st.sunY;
+        const sunR = Math.min(width, height) * 0.16;
+
+        const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 2.1);
+        glow.addColorStop(0, st.sunGlow);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = st.sunColor;
+        ctx.fillRect(sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
+        // פסי חיתוך רטרו על השמש
+        ctx.fillStyle = st.skyBot;
+        for (let b = 0; b < 5; b++) {
+          const by = sunY + sunR * (0.12 + b * 0.18);
+          ctx.fillRect(sunX - sunR, by, sunR * 2, 2 + b * 2.2);
+        }
+        ctx.restore();
+
+        // עננים שטים
+        ctx.fillStyle = st.isNight ? 'rgba(190, 80, 175, 0.32)' : 'rgba(255, 255, 255, 0.65)';
+        for (let c = 0; c < 5; c++) {
+          const cx = ((c * width * 0.28 - cloudOffset * (1.2 + c * 0.2)) % (width + 180) + (width + 180)) % (width + 180) - 90;
+          const cy = horizonY * (0.24 + (c % 3) * 0.14);
+          const cw = 64 + (c % 2) * 34;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, cw, 16, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + cw * 0.35, cy - 8, cw * 0.55, 14, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - cw * 0.3, cy - 5, cw * 0.45, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // ים טורקיז / השתקפות שקיעה
+        const seaGrad = ctx.createLinearGradient(0, horizonY, 0, height * 0.68);
+        seaGrad.addColorStop(0, st.seaTop);
+        seaGrad.addColorStop(1, st.seaBot);
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, horizonY, width, height * 0.22);
+
+        // איים באופק
+        ctx.fillStyle = st.island;
+        for (let m = -1; m < 6; m++) {
+          const mx = ((m * width * 0.26 - cloudOffset * 1.8) % (width * 1.3) + width * 1.3) % (width * 1.3) - width * 0.15;
+          const mh = 22 + (Math.abs(m * 17) % 26);
+          ctx.beginPath();
+          ctx.moveTo(mx - 85, horizonY);
+          ctx.quadraticCurveTo(mx, horizonY - mh * 1.6, mx + 95, horizonY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // פס ניאון / אור אופק
+        ctx.fillStyle = st.horizonTrim;
+        ctx.fillRect(0, horizonY - 1, width, 2);
+
+        // רקע חול בסיסי מתחת לאופק
+        ctx.fillStyle = st.sandDark;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+      }
+
+      function drawRoadSprite(sp, x, y, scale, st) {
+        if (sp.collected) return;
+        const s = scale * width * 0.28;
+        if (s < 3 || s > height * 1.4) return;
+
+        if (sp.type === 'palm') {
+          const sway = Math.sin(animTime * 2.2 + (sp.swayPhase || 0)) * s * 0.12;
+          const trunkH = s * 1.85;
+          const trunkW = Math.max(2, s * 0.16);
+          ctx.strokeStyle = st.isNight ? '#3c1f40' : '#7a4a24';
+          ctx.lineWidth = trunkW;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + sway * 0.6, y - trunkH * 0.55, x + sway, y - trunkH);
+          ctx.stroke();
+
+          // עלים טרופיים
+          const topX = x + sway;
+          const topY = y - trunkH;
+          ctx.fillStyle = st.isNight ? '#0e747a' : '#18a653';
+          for (let i = -2; i <= 2; i++) {
+            const ang = (i * 0.58) - Math.PI * 0.5 + sway * 0.008;
+            ctx.save();
+            ctx.translate(topX, topY);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.ellipse(0, -s * 0.38, s * 0.14, s * 0.44, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else if (sp.type === 'lamp') {
+          const h = s * 1.4;
+          ctx.fillStyle = '#2d354f';
+          ctx.fillRect(x - s * 0.05, y - h, Math.max(2, s * 0.1), h);
+          ctx.fillStyle = st.isNight ? '#00f0ff' : '#fff3b0';
+          ctx.beginPath();
+          ctx.arc(x, y - h, Math.max(2.5, s * 0.14), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sp.type === 'billboard') {
+          const bw = s * 1.35;
+          const bh = s * 0.72;
+          ctx.fillStyle = '#2e2b45';
+          ctx.fillRect(x - bw * 0.32, y - bh * 1.4, Math.max(2, s * 0.1), bh * 1.4);
+          ctx.fillRect(x + bw * 0.22, y - bh * 1.4, Math.max(2, s * 0.1), bh * 1.4);
+          ctx.fillStyle = st.isNight ? '#ff2e93' : '#ff6b35';
+          ctx.fillRect(x - bw / 2, y - bh * 1.8, bw, bh);
+          ctx.strokeStyle = '#ffd447';
+          ctx.lineWidth = Math.max(1, s * 0.05);
+          ctx.strokeRect(x - bw / 2, y - bh * 1.8, bw, bh);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(x - bw * 0.36, y - bh * 1.5, bw * 0.72, bh * 0.14);
+          ctx.fillRect(x - bw * 0.24, y - bh * 1.25, bw * 0.48, bh * 0.12);
+        } else if (sp.type === 'cabana') {
+          const w = s * 1.1;
+          const h = s * 0.75;
+          ctx.fillStyle = '#f5e4c3';
+          ctx.fillRect(x - w / 2, y - h, w, h);
+          ctx.fillStyle = '#ff3b6b';
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.65, y - h);
+          ctx.lineTo(x, y - h * 1.55);
+          ctx.lineTo(x + w * 0.65, y - h);
+          ctx.closePath();
+          ctx.fill();
+        } else if (sp.type === 'checkpoint') {
+          const archW = scale * ROAD_WIDTH * width * 0.56;
+          const archH = Math.max(14, s * 0.52);
+          const pillarW = Math.max(4, s * 0.22);
+          const topY = y - s * 1.85;
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(x - archW, topY, pillarW, s * 1.85);
+          ctx.fillRect(x + archW - pillarW, topY, pillarW, s * 1.85);
+
+          // דגל שחמט עליון
+          const sq = 12;
+          const cellW = (archW * 2) / sq;
+          for (let i = 0; i < sq; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#ffd447' : '#ff2e93';
+            ctx.fillRect(x - archW + i * cellW, topY, cellW + 0.5, archH);
+          }
+          if (archH > 18) {
+            ctx.fillStyle = '#140c24';
+            ctx.font = `900 ${Math.max(10, Math.round(archH * 0.58))}px Rubik, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('שער ביקורת', x, topY + archH / 2);
+          }
+        } else if (sp.type === 'coin') {
+          const r = Math.max(4, s * 0.28);
+          const spin = Math.abs(Math.cos(animTime * 5));
+          ctx.fillStyle = '#ffd447';
+          ctx.strokeStyle = '#b45a00';
+          ctx.lineWidth = Math.max(1, r * 0.2);
+          ctx.beginPath();
+          ctx.ellipse(x, y - r * 1.5, Math.max(2, r * spin), r, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (sp.type === 'turbo') {
+          const r = Math.max(6, s * 0.34);
+          const bob = Math.sin(animTime * 6) * r * 0.25;
+          ctx.fillStyle = '#00f0ff';
+          ctx.shadowColor = '#00f0ff';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(x, y - r * 1.6 + bob, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fff';
+          ctx.font = `900 ${Math.round(r * 1.25)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⚡', x, y - r * 1.55 + bob);
+        }
+      }
+
+      function drawTrafficCar(car, x, y, scale, st) {
+        const w = scale * width * 0.32;
+        const h = w * 0.58;
+        if (w < 6 || w > width * 0.9) return;
+
+        const palette = {
+          buggy:       { body: '#ffd447', roof: '#ff9500' },
+          sedan:       { body: '#2e86ff', roof: '#8ec5ff' },
+          camper:      { body: '#ff9ebb', roof: '#fff5f8' },
+          coupe:       { body: '#2ee5a6', roof: '#b7ffe6' },
+          convertible: { body: '#f0f4ff', roof: '#d62839' }
+        }[car.type] || { body: '#2e86ff', roof: '#fff' };
+
+        // צל
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + h * 0.04, w * 0.54, h * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // גלגלים
+        ctx.fillStyle = '#141724';
+        ctx.fillRect(x - w * 0.46, y - h * 0.24, w * 0.2, h * 0.28);
+        ctx.fillRect(x + w * 0.26, y - h * 0.24, w * 0.2, h * 0.28);
+
+        // גוף הרכב
+        ctx.fillStyle = palette.body;
+        ctx.beginPath();
+        ctx.roundRect(x - w * 0.48, y - h * 0.72, w * 0.96, h * 0.56, Math.max(2, w * 0.08));
+        ctx.fill();
+
+        // גג / שמשה
+        ctx.fillStyle = palette.roof;
+        ctx.beginPath();
+        ctx.roundRect(x - w * 0.34, y - h * 1.05, w * 0.68, h * 0.4, Math.max(2, w * 0.08));
+        ctx.fill();
+
+        // פנסים אחוריים
+        ctx.fillStyle = st.isNight ? '#ff2a4b' : '#ff4d6a';
+        ctx.fillRect(x - w * 0.42, y - h * 0.52, w * 0.16, h * 0.14);
+        ctx.fillRect(x + w * 0.26, y - h * 0.52, w * 0.16, h * 0.14);
+      }
+
+      // מכונית השחקן (ספורט אדומה פתוחה בסגנון OutRun)
+      function drawPlayerCar(st) {
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) return;
+
+        const bounce = speed > 600 ? Math.sin(animTime * 28) * 1.8 : 0;
+        const steerTilt = (input.right ? 1 : input.left ? -1 : 0);
+        const cx = width * 0.5;
+        const cy = height * 0.84 + bounce;
+        const w = Math.min(width * 0.29, height * 0.22, 168);
+        const h = w * 0.52;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(steerTilt * 0.055);
+
+        // צל רך
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, h * 0.14, w * 0.58, h * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // להבות טורבו
+        if (turboTimer > 0) {
+          const fl = h * (0.45 + Math.random() * 0.45);
+          ctx.fillStyle = '#00f0ff';
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.28, h * 0.04);
+          ctx.lineTo(-w * 0.18, h * 0.04 + fl);
+          ctx.lineTo(-w * 0.08, h * 0.04);
+          ctx.moveTo(w * 0.08, h * 0.04);
+          ctx.lineTo(w * 0.18, h * 0.04 + fl);
+          ctx.lineTo(w * 0.28, h * 0.04);
+          ctx.fill();
+        }
+
+        // גלגלים אחוריים רחבים
+        ctx.fillStyle = '#111420';
+        ctx.fillRect(-w * 0.5, -h * 0.28, w * 0.21, h * 0.36);
+        ctx.fillRect(w * 0.29, -h * 0.28, w * 0.21, h * 0.36);
+
+        // גוף ספורט אדום
+        const bodyGrad = ctx.createLinearGradient(0, -h * 0.78, 0, h * 0.08);
+        bodyGrad.addColorStop(0, '#ff4d6d');
+        bodyGrad.addColorStop(0.55, '#e01e37');
+        bodyGrad.addColorStop(1, '#8c0a21');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-w * 0.52, -h * 0.66, w * 1.04, h * 0.66, w * 0.1);
+        ctx.fill();
+
+        // מושבים ונהג/נוסעת
+        ctx.fillStyle = '#f5ebe0';
+        ctx.fillRect(-w * 0.36, -h * 0.88, w * 0.72, h * 0.26);
+        ctx.fillStyle = '#2b1e16';
+        ctx.beginPath();
+        ctx.arc(-w * 0.16, -h * 0.94, w * 0.085, 0, Math.PI * 2);
+        ctx.arc(w * 0.16, -h * 0.92, w * 0.075, 0, Math.PI * 2);
+        ctx.fill();
+
+        // שמשה קדמית קצרה
+        ctx.fillStyle = 'rgba(130, 235, 255, 0.75)';
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.4, -h * 0.66);
+        ctx.lineTo(-w * 0.32, -h * 0.98);
+        ctx.lineTo(w * 0.32, -h * 0.98);
+        ctx.lineTo(w * 0.4, -h * 0.66);
+        ctx.closePath();
+        ctx.fill();
+
+        // פנסים אחוריים זוהרים
+        const braking = input.brake;
+        ctx.fillStyle = braking ? '#ff0033' : '#ff3355';
+        if (braking || st.isNight) {
+          ctx.shadowColor = '#ff0033';
+          ctx.shadowBlur = braking ? 18 : 10;
+        }
+        ctx.fillRect(-w * 0.46, -h * 0.44, w * 0.2, h * 0.16);
+        ctx.fillRect(w * 0.26, -h * 0.44, w * 0.2, h * 0.16);
+        ctx.shadowBlur = 0;
+
+        // לוחית רישוי רטרו
+        ctx.fillStyle = '#ffd447';
+        ctx.fillRect(-w * 0.14, -h * 0.32, w * 0.28, h * 0.2);
+        ctx.fillStyle = '#1d1033';
+        ctx.font = `900 ${Math.round(h * 0.14)}px Rubik, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('86', 0, -h * 0.21);
+
+        ctx.restore();
+      }
+
+      function render() {
+        if (!width || !height || segments.length === 0) return;
+        const st = STAGES[stageIndex];
+
+        ctx.save();
+        if (shakeIntensity > 0.2) {
+          const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+          const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+          ctx.translate(sx, sy);
+        }
+
+        drawBackground(st);
+
+        const baseSegment = findSegment(position);
+        const basePercent = (position % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+        const playerSegment = findSegment(position + 600);
+        const playerPercent = ((position + 600) % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+        const playerY = playerSegment.p1.world.y + (playerSegment.p2.world.y - playerSegment.p1.world.y) * playerPercent;
+
+        let maxy = height;
+        let x = 0;
+        let dx = -(baseSegment.curve * basePercent);
+
+        // שלב 1: ציור פסי הכביש מהקרוב לרחוק
+        for (let n = 0; n < DRAW_DISTANCE; n++) {
+          const seg = segments[(baseSegment.index + n) % segments.length];
+          seg.looped = seg.index < baseSegment.index;
+          seg.clip = maxy;
+
+          project(seg.p1, (playerX * ROAD_WIDTH) - x, playerY + CAMERA_HEIGHT, position - (seg.looped ? trackLength : 0), CAMERA_DEPTH, width, height, ROAD_WIDTH);
+          project(seg.p2, (playerX * ROAD_WIDTH) - x - dx, playerY + CAMERA_HEIGHT, position - (seg.looped ? trackLength : 0), CAMERA_DEPTH, width, height, ROAD_WIDTH);
+
+          x += dx;
+          dx += seg.curve;
+
+          if (seg.p1.camera.z <= CAMERA_DEPTH || seg.p2.screen.y >= seg.p1.screen.y || seg.p2.screen.y >= maxy) continue;
+
+          const x1 = seg.p1.screen.x, y1 = seg.p1.screen.y, w1 = seg.p1.screen.w;
+          const x2 = seg.p2.screen.x, y2 = seg.p2.screen.y, w2 = seg.p2.screen.w;
+          const isDark = seg.color === 'dark';
+
+          // חול בצדדים
+          ctx.fillStyle = isDark ? st.sandDark : st.sandLight;
+          ctx.fillRect(0, y2, width, y1 - y2);
+
+          // אבני שפה (Rumble Strips)
+          const r1 = w1 / 5, r2 = w2 / 5;
+          const rumbleCol = isDark ? st.rumbleDark : st.rumbleLight;
+          drawPoly(x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, rumbleCol);
+          drawPoly(x1 + w1 + r1, y1, x1 + w1, y1, x2 + w2, y2, x2 + w2 + r2, y2, rumbleCol);
+
+          // אספלט
+          drawPoly(x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, isDark ? st.roadDark : st.roadLight);
+
+          // קווי הפרדה בין 3 נתיבים
+          if (!isDark) {
+            const l1 = w1 / 32, l2 = w2 / 32;
+            const lw1 = w1 / LANES, lw2 = w2 / LANES;
+            for (let lane = 1; lane < LANES; lane++) {
+              const lx1 = x1 - w1 + lw1 * lane * 2;
+              const lx2 = x2 - w2 + lw2 * lane * 2;
+              drawPoly(lx1 - l1, y1, lx1 + l1, y1, lx2 + l2, y2, lx2 - l2, y2, st.laneColor);
+            }
+          }
+
+          maxy = y2;
+        }
+
+        // שלב 2: ציור עצמים, דקלים ומכוניות תנועה (מהרחוק לקרוב)
+        for (let n = DRAW_DISTANCE - 1; n >= 0; n--) {
+          const seg = segments[(baseSegment.index + n) % segments.length];
+          for (const sp of seg.sprites) {
+            const spX = seg.p1.screen.x + (seg.p1.screen.scale * sp.offset * ROAD_WIDTH * width / 2);
+            const spY = seg.p1.screen.y;
+            drawRoadSprite(sp, spX, spY, seg.p1.screen.scale, st);
+          }
+
+          for (const car of seg.cars) {
+            const cScale = seg.p1.screen.scale + (seg.p2.screen.scale - seg.p1.screen.scale) * car.percent;
+            const cX = seg.p1.screen.x + (seg.p2.screen.x - seg.p1.screen.x) * car.percent + (cScale * car.offset * ROAD_WIDTH * width / 2);
+            const cY = seg.p1.screen.y + (seg.p2.screen.y - seg.p1.screen.y) * car.percent;
+            drawTrafficCar(car, cX, cY, cScale, st);
+          }
+        }
+
+        // קווי מהירות בטורבו
+        if (turboTimer > 0) {
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.42)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2 + animTime * 4;
+            const r1 = Math.min(width, height) * 0.25;
+            const r2 = Math.max(width, height) * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.5 + Math.cos(ang) * r1, height * 0.5 + Math.sin(ang) * r1);
+            ctx.lineTo(width * 0.5 + Math.cos(ang) * r2, height * 0.5 + Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+        }
+
+        // ציור מכונית השחקן (לא במסך פתיחה)
+        if (state !== 'menu') {
+          drawPlayerCar(st);
+        }
+
+        // חלקיקים
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // פופאפים צפים (מעבר קרוב, מטבעות)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const fp of floatingPopups) {
+          ctx.globalAlpha = Math.max(0, fp.life);
+          ctx.font = '900 22px Rubik, sans-serif';
+          ctx.fillStyle = '#000';
+          ctx.fillText(fp.text, fp.x + 2, fp.y + 2);
+          ctx.fillStyle = fp.color;
+          ctx.fillText(fp.text, fp.x, fp.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         8. ניהול מצבי המשחק (התחלה, השהיה, סיום)
+         ===================================================================== */
+      function resizeCanvas() {
+        const vh = (window.visualViewport && window.visualViewport.height)
+          ? Math.round(window.visualViewport.height)
+          : window.innerHeight;
+        document.documentElement.style.setProperty('--app-height', `${vh}px`);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = vh;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function syncAutoGasUI() {
+        const sBtn = document.getElementById('startAutoGasToggle');
+        sBtn.textContent = autoGas ? 'פעיל' : 'כבוי';
+        sBtn.classList.toggle('on', autoGas);
+
+        const hBtn = document.getElementById('hudAutoGasBtn');
+        const hState = document.getElementById('hudAutoState');
+        hState.textContent = autoGas ? 'ON' : 'OFF';
+        hBtn.classList.toggle('active-auto', autoGas);
+        btnGas.classList.toggle('auto-active', autoGas);
+      }
+
+      function startGame() {
+        SoundEngine.init();
+        if (SoundEngine.musicEnabled) SoundEngine.startMusic();
+
+        const cfg = DIFFICULTIES[difficultyKey];
+        maxSpeed = cfg.maxSpeed;
+        timeLeft = cfg.startTime;
+        position = 0;
+        playerX = 0;
+        speed = 0;
+        score = 0;
+        distanceMeters = 0;
+        stageIndex = 0;
+        checkpointsReached = 0;
+        topSpeedKmh = 0;
+        turboCharge = 100;
+        turboTimer = 0;
+        invulnTimer = 0;
+        particles = [];
+        floatingPopups = [];
+
+        buildTrack();
+        buildTraffic();
+
+        startScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
+        speedChip.classList.remove('hidden');
+        desktopHintBar.classList.add('visible');
+        touchControls.classList.remove('hidden');
+
+        state = 'countdown';
+        countdownStep = 3;
+        countdownTimer = 0.85;
+        countdownBanner.textContent = '3';
+        countdownBanner.classList.add('show');
+        SoundEngine.sfxCountdown(false);
+        lastFrameTime = performance.now();
+      }
+
+      function clearInputs() {
+        input.left = false;
+        input.right = false;
+        input.gas = false;
+        input.brake = false;
+        input.turbo = false;
+        [btnLeft, btnRight, btnGas, btnBrake, btnTurbo].forEach(el => {
+          if (el) el.classList.remove('pressed');
+        });
+      }
+
+      function endGame() {
+        state = 'gameover';
+        SoundEngine.sfxGameOver();
+        SoundEngine.updateEngine(0, false, false);
+        clearInputs();
+
+        const isNewRecord = score > highScore;
+        if (isNewRecord) {
+          highScore = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(highScore));
+          } catch (_) {}
+        }
+
+        document.getElementById('finalScore').textContent = score.toLocaleString('he-IL');
+        document.getElementById('finalDist').textContent = `${(distanceMeters / 1000).toFixed(1)} ק״מ`;
+        document.getElementById('finalCheckpoints').textContent = String(checkpointsReached);
+        document.getElementById('finalTopSpeed').textContent = `${topSpeedKmh} קמ״ש`;
+        document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
+        document.getElementById('startHighScore').textContent = `שיא אישי: ${highScore.toLocaleString('he-IL')} נק׳`;
+
+        touchControls.classList.add('hidden');
+        speedChip.classList.add('hidden');
+        desktopHintBar.classList.remove('visible');
+        gameOverScreen.classList.remove('hidden');
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          clearInputs();
+          SoundEngine.updateEngine(0, false, false);
+          if (SoundEngine.ctx && SoundEngine.ctx.state === 'running') {
+            SoundEngine.ctx.suspend().catch(() => {});
+          }
+          pauseScreen.classList.remove('hidden');
+        } else if (state === 'paused') {
+          state = 'playing';
+          if (SoundEngine.ctx && SoundEngine.ctx.state === 'suspended') {
+            SoundEngine.ctx.resume().catch(() => {});
+          }
+          pauseScreen.classList.add('hidden');
+          lastFrameTime = performance.now();
+        }
+      }
+
+      /* =====================================================================
+         9. אירועי מגע (Multi-Touch + היגוי בהחלקה) + מקלדת
+         ===================================================================== */
+      const steerPad = document.getElementById('steerPad');
+      const activeSteerPointers = new Map();
+
+      function syncSteerFromPointers() {
+        let wantLeft = false;
+        let wantRight = false;
+        for (const dir of activeSteerPointers.values()) {
+          if (dir === 'left') wantLeft = true;
+          if (dir === 'right') wantRight = true;
+        }
+        input.left = wantLeft;
+        input.right = wantRight;
+        btnLeft.classList.toggle('pressed', wantLeft);
+        btnRight.classList.toggle('pressed', wantRight);
+      }
+
+      function resolveSteerDir(clientX) {
+        const rect = steerPad.getBoundingClientRect();
+        return clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+      }
+
+      steerPad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        SoundEngine.init();
+        try { steerPad.setPointerCapture(e.pointerId); } catch (_) {}
+        activeSteerPointers.set(e.pointerId, resolveSteerDir(e.clientX));
+        syncSteerFromPointers();
+        vibrate(10);
+      }, { passive: false });
+
+      steerPad.addEventListener('pointermove', (e) => {
+        if (!activeSteerPointers.has(e.pointerId)) return;
+        e.preventDefault();
+        const dir = resolveSteerDir(e.clientX);
+        if (activeSteerPointers.get(e.pointerId) !== dir) {
+          activeSteerPointers.set(e.pointerId, dir);
+          syncSteerFromPointers();
+        }
+      }, { passive: false });
+
+      const endSteerPointer = (e) => {
+        if (!activeSteerPointers.has(e.pointerId)) return;
+        e.preventDefault();
+        activeSteerPointers.delete(e.pointerId);
+        syncSteerFromPointers();
+      };
+      steerPad.addEventListener('pointerup', endSteerPointer, { passive: false });
+      steerPad.addEventListener('pointercancel', endSteerPointer, { passive: false });
+
+      function bindHoldButton(el, key, withHaptic = false) {
+        const pointers = new Set();
+        const sync = () => {
+          const isDown = pointers.size > 0;
+          input[key] = isDown;
+          el.classList.toggle('pressed', isDown);
+        };
+        const down = (e) => {
+          e.preventDefault();
+          SoundEngine.init();
+          pointers.add(e.pointerId);
+          sync();
+          if (withHaptic) vibrate(12);
+        };
+        const up = (e) => {
+          e.preventDefault();
+          pointers.delete(e.pointerId);
+          sync();
+        };
+        el.addEventListener('pointerdown', down, { passive: false });
+        el.addEventListener('pointerup', up, { passive: false });
+        el.addEventListener('pointercancel', up, { passive: false });
+        el.addEventListener('pointerleave', up, { passive: false });
+      }
+
+      bindHoldButton(btnGas, 'gas', false);
+      bindHoldButton(btnBrake, 'brake', false);
+      bindHoldButton(btnTurbo, 'turbo', true);
+
+      // שליטה במקלדת: חצים / WASD להיגוי ומהירות, רווח/Shift לטורבו, ESC/P להשהיה
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          if (!e.repeat && (state === 'playing' || state === 'paused')) {
+            e.preventDefault();
+            togglePause();
+          }
+          return;
+        }
+        if (state === 'playing' || state === 'countdown') {
+          SoundEngine.init();
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          input.left = true;
+          btnLeft.classList.add('pressed');
+        }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          input.right = true;
+          btnRight.classList.add('pressed');
+        }
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+          input.gas = true;
+          btnGas.classList.add('pressed');
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          input.brake = true;
+          btnBrake.classList.add('pressed');
+        }
+        if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          input.turbo = true;
+          btnTurbo.classList.add('pressed');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          input.left = false;
+          btnLeft.classList.remove('pressed');
+        }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          input.right = false;
+          btnRight.classList.remove('pressed');
+        }
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+          input.gas = false;
+          btnGas.classList.remove('pressed');
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          input.brake = false;
+          btnBrake.classList.remove('pressed');
+        }
+        if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          input.turbo = false;
+          btnTurbo.classList.remove('pressed');
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        activeSteerPointers.clear();
+        clearInputs();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          activeSteerPointers.clear();
+          clearInputs();
+          if (state === 'playing') togglePause();
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        activeSteerPointers.clear();
+        clearInputs();
+        if (state === 'playing') togglePause();
+      });
+
+      // מניעת זום מצביטה (Pinch Zoom) ב-iOS Safari
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+        document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+      });
+
+      // שחרור אודיו בכל מגע ראשון באייפון
+      ['touchend', 'pointerup'].forEach(evt => {
+        document.addEventListener(evt, () => {
+          if (SoundEngine.ctx && (SoundEngine.ctx.state === 'suspended' || SoundEngine.ctx.state === 'interrupted')) {
+            SoundEngine.ctx.resume().catch(() => {});
+          }
+        }, { passive: true });
+      });
+
+      // כפתורי ממשק
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          difficultyKey = btn.dataset.diff;
+          btn.blur();
+        });
+      });
+
+      document.querySelectorAll('.track-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          const idx = Number(btn.dataset.track);
+          document.querySelectorAll('.track-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.track) === idx);
+          });
+          SoundEngine.setTrack(idx);
+          if (SoundEngine.musicEnabled && !SoundEngine.isPlayingMusic) SoundEngine.startMusic();
+          btn.blur();
+        });
+      });
+
+      document.getElementById('pauseMuteToggle').addEventListener('click', (e) => {
+        SoundEngine.init();
+        const next = !SoundEngine.musicEnabled;
+        SoundEngine.setMusicEnabled(next);
+        SoundEngine.setSfxEnabled(next);
+        e.currentTarget.textContent = next ? 'פעיל' : 'מושתק';
+        e.currentTarget.classList.toggle('on', next);
+        document.getElementById('hudMusicBtn').classList.toggle('off', !next);
+        document.getElementById('hudSfxBtn').classList.toggle('off', !next);
+        e.currentTarget.blur();
+      });
+
+      document.getElementById('startAutoGasToggle').addEventListener('click', (e) => {
+        autoGas = !autoGas;
+        syncAutoGasUI();
+        e.currentTarget.blur();
+      });
+
+      document.getElementById('hudAutoGasBtn').addEventListener('click', (e) => {
+        autoGas = !autoGas;
+        syncAutoGasUI();
+        e.currentTarget.blur();
+      });
+
+      document.getElementById('hudMusicBtn').addEventListener('click', (e) => {
+        SoundEngine.init();
+        SoundEngine.setMusicEnabled(!SoundEngine.musicEnabled);
+        e.currentTarget.classList.toggle('off', !SoundEngine.musicEnabled);
+        e.currentTarget.blur();
+      });
+
+      document.getElementById('hudSfxBtn').addEventListener('click', (e) => {
+        SoundEngine.init();
+        SoundEngine.setSfxEnabled(!SoundEngine.sfxEnabled);
+        e.currentTarget.classList.toggle('off', !SoundEngine.sfxEnabled);
+        e.currentTarget.blur();
+      });
+
+      document.getElementById('hudPauseBtn').addEventListener('click', (e) => {
+        togglePause();
+        e.currentTarget.blur();
+      });
+      document.getElementById('startBtn').addEventListener('click', (e) => {
+        startGame();
+        e.currentTarget.blur();
+      });
+      document.getElementById('resumeBtn').addEventListener('click', (e) => {
+        togglePause();
+        e.currentTarget.blur();
+      });
+      document.getElementById('restartFromPauseBtn').addEventListener('click', (e) => {
+        if (SoundEngine.ctx && SoundEngine.ctx.state === 'suspended') {
+          SoundEngine.ctx.resume().catch(() => {});
+        }
+        startGame();
+        e.currentTarget.blur();
+      });
+      document.getElementById('pauseToMenuBtn').addEventListener('click', (e) => {
+        if (SoundEngine.ctx && SoundEngine.ctx.state === 'suspended') {
+          SoundEngine.ctx.resume().catch(() => {});
+        }
+        pauseScreen.classList.add('hidden');
+        hud.classList.add('hidden');
+        speedChip.classList.add('hidden');
+        desktopHintBar.classList.remove('visible');
+        touchControls.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        state = 'menu';
+        stageIndex = 0;
+        clearInputs();
+        e.currentTarget.blur();
+      });
+      document.getElementById('playAgainBtn').addEventListener('click', (e) => {
+        startGame();
+        e.currentTarget.blur();
+      });
+      document.getElementById('backToMenuBtn').addEventListener('click', (e) => {
+        gameOverScreen.classList.add('hidden');
+        hud.classList.add('hidden');
+        speedChip.classList.add('hidden');
+        desktopHintBar.classList.remove('visible');
+        touchControls.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        state = 'menu';
+        stageIndex = 0;
+        e.currentTarget.blur();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => {
+        activeSteerPointers.clear();
+        clearInputs();
+        setTimeout(resizeCanvas, 120);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', resizeCanvas);
+      }
+
+      /* =====================================================================
+         10. לולאת משחק ראשית
+         ===================================================================== */
+      function loop(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        // זיהוי iOS / iPhone בדפדפן רגיל (לא Standalone) להצגת רמז מסך מלא
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isIOS && !isStandalone) {
+          const hs = document.getElementById('iosHintStart');
+          const hp = document.getElementById('iosHintPause');
+          if (hs) hs.classList.remove('hidden');
+          if (hp) hp.classList.remove('hidden');
+        }
+
+        document.getElementById('startHighScore').textContent = `שיא אישי: ${highScore.toLocaleString('he-IL')} נק׳`;
+        syncAutoGasUI();
+        resizeCanvas();
+        buildTrack();
+        buildTraffic();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
